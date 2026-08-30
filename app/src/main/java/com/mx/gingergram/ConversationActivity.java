@@ -5,6 +5,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -88,6 +89,10 @@ public final class ConversationActivity extends Activity implements TelegramServ
         root.addView(transcript, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout composer = new LinearLayout(this); composer.setGravity(Gravity.BOTTOM);
+        TypedArray panel = obtainStyledAttributes(new int[] { android.R.attr.panelFullBackground });
+        composer.setBackgroundDrawable(panel.getDrawable(0)); panel.recycle();
+        int composerPadding = dp(this, 5);
+        composer.setPadding(composerPadding, composerPadding, composerPadding, composerPadding);
         input = new EditText(this); input.setHint(R.string.hint_message); input.setMaxLines(4);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
