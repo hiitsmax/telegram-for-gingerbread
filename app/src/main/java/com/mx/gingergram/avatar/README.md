@@ -15,8 +15,8 @@ the RAM cache, and Telegram downloads remain in `com.mx.gingergram.AvatarLoader`
   after a write exceeds the limit, removes the least recently used one based on
   `lastModified`.
 - The bytes already received from Telegram are saved to disk without recompressing the bitmap.
-- Reads, decoding, writes, and cleanup are called only from `AvatarLoader`'s `HandlerThread`.
-  No disk operation may be moved to the main thread.
+- Reads, decoding, writes, and cleanup are called only from dedicated `HandlerThread`s owned by
+  `AvatarLoader` or `TelegramService`. No disk operation may be moved to the main thread.
 - Writes use a `.tmp` file followed by `renameTo`. Cache errors are best-effort: they must not
   turn a successfully downloaded photo into a UI or MTProto error.
 
@@ -26,6 +26,9 @@ the RAM cache, and Telegram downloads remain in `com.mx.gingergram.AvatarLoader`
 2. The worker checks `AvatarDiskCache`.
 3. On a miss, it publishes the `stripped_thumb`, if present, and starts the existing download.
 4. After a valid download, it saves the bytes to disk and publishes the bitmap to RAM/the UI.
+
+Notifications read the same cached `photo_id` on the service's notification worker. A cache miss
+shows the placeholder; notifications never use `stripped_thumb`.
 
 Invalidation occurs when a fresh Telegram response updates `avatarKey`. Today this happens
 for `messages.getDialogs` calls that actually run and are passed to `DialogsParser`; the service may
@@ -55,5 +58,5 @@ On the first visit, `diskWrites` should increase; after returning to the list or
 `diskHits` should increase without new downloads for the same `photo_id` values. After a fresh response
 containing a new `photo_id`, only that photo should be downloaded again.
 
-This README must remain synchronized with the actual behavior of `AvatarDiskCache` and
-`AvatarLoader`.
+This README must remain synchronized with the actual behavior of `AvatarDiskCache`,
+`AvatarLoader`, and `TelegramService`.

@@ -16,10 +16,12 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.SystemClock;
 import android.util.Log;
 import android.widget.RemoteViews;
+import com.mx.gingergram.avatar.AvatarDiskCache;
 import com.mx.gingergram.mtproto.Callback;
 import com.mx.gingergram.mtproto.DialogsParser;
 import com.mx.gingergram.mtproto.HistoryParser;
@@ -48,6 +50,9 @@ public final class TelegramService extends Service implements MtProtoClient.List
             new HashMap<Long, PeerNotificationSettings>();
     private final HashMap<Long, Long> lastAlertAt = new HashMap<Long, Long>();
     private final SecureRandom random = new SecureRandom();
+    private final HandlerThread notificationThread = new HandlerThread("tggb-notifications");
+    private Handler notificationWork;
+    private AvatarDiskCache avatarDiskCache;
     private SQLiteSessionStore store;
     private MtProtoClient client;
     private ArrayList<DialogSummary> mainDialogs;
@@ -71,6 +76,9 @@ public final class TelegramService extends Service implements MtProtoClient.List
 
     @Override public void onCreate() {
         super.onCreate();
+        notificationThread.start();
+        notificationWork = new Handler(notificationThread.getLooper());
+        avatarDiskCache = new AvatarDiskCache(this);
         store = new SQLiteSessionStore(this);
         client = new MtProtoClient(main, store);
         client.setListener(this);
@@ -112,6 +120,7 @@ public final class TelegramService extends Service implements MtProtoClient.List
 
     @Override public void onDestroy() {
         unregisterReceiver(connectivity);
+        notificationThread.quit();
         if (client != null) client.stop();
         super.onDestroy();
     }
@@ -409,36 +418,42 @@ public final class TelegramService extends Service implements MtProtoClient.List
         for (Listener listener : new ArrayList<Listener>(listeners)) listener.onMessagesChanged(peerKey);
     }
 
-    private void showMessageNotification(UpdatesParser.Update update) {
-        PeerNotificationSettings settings = settings(update.peerKey);
+    private void showMessageNotification(final UpdatesParser.Update update) {
+        final PeerNotificationSettings settings = settings(update.peerKey);
         if (settings.isMuted(System.currentTimeMillis() / 1000L)) {
             if (BuildConfig.DEBUG) Log.d(TAG, "notification suppressed peer=" + update.peerKey
                     + " message=" + update.item.id + " muteUntil=" + settings.muteUntil);
             return;
         }
-        DialogSummary dialog = peers.get(Long.valueOf(update.peerKey));
+        final DialogSummary dialog = peers.get(Long.valueOf(update.peerKey));
         if (dialog == null) return;
         Intent intent = ConversationActivity.intent(this, dialog);
-        int id = notificationId(update.peerKey);
-        PendingIntent open = PendingIntent.getActivity(this, id, intent,
+        final int id = notificationId(update.peerKey);
+        final PendingIntent open = PendingIntent.getActivity(this, id, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT);
-        Bitmap avatar = dialog.strippedThumb == null ? null
-                : AvatarLoader.decode(dialog.strippedThumb, dp(32));
-        Notification notification = notification(dialog.title, update.item.text, open, avatar);
-        notification.flags |= Notification.FLAG_AUTO_CANCEL;
-        notification.defaults = Notification.DEFAULT_LIGHTS;
         long now = SystemClock.elapsedRealtime();
         Long previous = lastAlertAt.get(Long.valueOf(update.peerKey));
-        boolean alert = previous == null || now - previous.longValue() >= ALERT_COOLDOWN_MS;
+        final boolean alert = previous == null || now - previous.longValue() >= ALERT_COOLDOWN_MS;
         if (alert) {
-            applyAlert(notification, settings);
             lastAlertAt.put(Long.valueOf(update.peerKey), Long.valueOf(now));
         }
-        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(id, notification);
-        if (BuildConfig.DEBUG) Log.d(TAG, "notification shown peer=" + update.peerKey
-                + " message=" + update.item.id + " alert=" + alert
-                + " sound=" + soundLabel(settings.sound)
-                + " vibration=" + settings.vibration);
+        final long queuedAt = now;
+        notificationWork.post(new Runnable() { public void run() {
+            Bitmap avatar = dialog.avatarKey == 0 ? null
+                    : avatarDiskCache.get(dialog.avatarKey, dp(32));
+            Notification notification = notification(dialog.title, update.item.text, open, avatar);
+            notification.flags |= Notification.FLAG_AUTO_CANCEL;
+            notification.defaults = Notification.DEFAULT_LIGHTS;
+            if (alert) applyAlert(notification, settings);
+            ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(id, notification);
+            if (BuildConfig.DEBUG) Log.d(TAG, "notification shown peer=" + update.peerKey
+                    + " message=" + update.item.id + " alert=" + alert
+                    + " avatar=" + (avatar == null ? "placeholder" : "disk")
+                    + " photo=" + dialog.avatarKey
+                    + " loadMs=" + (SystemClock.elapsedRealtime() - queuedAt)
+                    + " sound=" + soundLabel(settings.sound)
+                    + " vibration=" + settings.vibration);
+        }});
     }
 
     private static void applyAlert(Notification notification,
@@ -458,7 +473,7 @@ public final class TelegramService extends Service implements MtProtoClient.List
     }
 
     private Notification notification(String title, String text, PendingIntent open, Bitmap avatar) {
-        Notification notification = new Notification(R.drawable.ic_contact_picture,
+        Notification notification = new Notification(R.drawable.ic_launcher,
                 text, System.currentTimeMillis());
         RemoteViews content = new RemoteViews(getPackageName(), R.layout.notification);
         if (avatar == null) content.setImageViewResource(R.id.notification_icon, R.drawable.ic_contact_picture);
