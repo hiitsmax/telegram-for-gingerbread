@@ -33,6 +33,9 @@ public final class DialogsParser {
     private static final int PEER_USER = 0x59511722;
     private static final int PEER_CHAT = 0x36c6019a;
     private static final int PEER_CHANNEL = 0xa2a5371e;
+    private static final int PEER_NOTIFY_SETTINGS = 0x99622c0c;
+    private static final int BOOL_FALSE = 0xbc799737;
+    private static final int BOOL_TRUE = 0x997275b5;
     private static final int FWD_HEADER = 0x4e4df4bb;
     private static final int REPLY_HEADER = 0x6917560b;
     private static final int MAX_ITEMS = 200;
@@ -46,7 +49,8 @@ public final class DialogsParser {
     }
 
     public static ArrayList<DialogSummary> parse(byte[] body, int folderId) throws IOException {
-        if (folderId < -1 || folderId > 1) throw new IllegalArgumentException("folderId");
+        if (folderId != -1 && folderId != 0 && folderId != 1)
+            throw new IllegalArgumentException("folderId");
         TlReader header = dialogsHeader(body);
         int count = header.getVectorCount();
         if (count > MAX_ITEMS) throw new IOException("Too many dialogs");
@@ -80,7 +84,10 @@ public final class DialogsParser {
                 if (folderId >= 0 && ((flags & (1 << 4)) != 0) != (folderId == 1)) continue;
                 long key = peer(reader);
                 int topMessage = reader.getInt();
-                if (seen.add(Long.valueOf(key))) dialogs.add(new RawDialog(key, topMessage));
+                for (int i = 0; i < 5; i++) reader.getInt();
+                int muteUntil = peerMuteUntil(reader);
+                if (seen.add(Long.valueOf(key)))
+                    dialogs.add(new RawDialog(key, topMessage, muteUntil));
             } catch (IOException ignored) { }
         }
         if (count != 0 && dialogs.isEmpty()) throw new IOException("No readable dialogs");
@@ -125,7 +132,7 @@ public final class DialogsParser {
                 photoDcId = peer.photoDcId;
             }
             result.add(new DialogSummary(dialog.key, title, text, avatarKey, strippedThumb,
-                    accessHash, photoDcId));
+                    accessHash, photoDcId, dialog.muteUntil));
         }
         return result;
     }
@@ -288,6 +295,23 @@ public final class DialogsParser {
         throw new IOException("Unsupported peer");
     }
 
+    static int peerMuteUntil(TlReader reader) throws IOException {
+        if (reader.getInt() != PEER_NOTIFY_SETTINGS)
+            throw new IOException("Unsupported peer notification settings");
+        int flags = reader.getInt();
+        if ((flags & 1) != 0) bool(reader);
+        if ((flags & 2) != 0) bool(reader);
+        int muteUntil = (flags & 4) != 0 ? reader.getInt() : 0;
+        return muteUntil < 0 ? 0 : muteUntil;
+    }
+
+    private static boolean bool(TlReader reader) throws IOException {
+        int constructor = reader.getInt();
+        if (constructor == BOOL_TRUE) return true;
+        if (constructor == BOOL_FALSE) return false;
+        throw new IOException("Unsupported Bool");
+    }
+
     private static long key(int type, long id) throws IOException {
         if (id <= 0 || id > ID_MASK) throw new IOException("Invalid peer id");
         return ((long) type << 61) | id;
@@ -307,7 +331,8 @@ public final class DialogsParser {
         byte[] thumb = new byte[] { 1, 2, 3, 4 };
         TlWriter body = new TlWriter(192).putInt(DIALOGS).putVectorCount(1)
                 .putInt(DIALOG).putInt(0).putInt(PEER_USER).putLong(42).putInt(7)
-                .putInt(0).putInt(0).putInt(0).putInt(0).putInt(0).putInt(0)
+                .putInt(0).putInt(0).putInt(0).putInt(0).putInt(0)
+                .putInt(PEER_NOTIFY_SETTINGS).putInt(4).putInt(999)
                 .putVectorCount(1).putInt(MESSAGE).putInt(0).putInt(0).putInt(7)
                 .putInt(PEER_USER).putLong(42).putInt(1).putString("hello")
                 .putVectorCount(0).putVectorCount(1).putInt(USER).putInt(39).putInt(0)
@@ -319,6 +344,7 @@ public final class DialogsParser {
         assert "hello".equals(parsed.get(0).preview);
         assert parsed.get(0).avatarKey == 99 && parsed.get(0).strippedThumb.length == 4;
         assert parsed.get(0).peerAccessHash == 123 && parsed.get(0).photoDcId == 4;
+        assert parsed.get(0).muteUntil == 999;
         Photo noInline = photo(new TlReader(new TlWriter(24).putInt(USER_PHOTO)
                 .putInt(0).putLong(100).putInt(2).bytes()));
         assert noInline.id == 100 && noInline.bytes == null && noInline.dcId == 2;
@@ -337,8 +363,10 @@ public final class DialogsParser {
     }
 
     private static final class RawDialog {
-        final long key; final int topMessage;
-        RawDialog(long key, int topMessage) { this.key = key; this.topMessage = topMessage; }
+        final long key; final int topMessage; final int muteUntil;
+        RawDialog(long key, int topMessage, int muteUntil) {
+            this.key = key; this.topMessage = topMessage; this.muteUntil = muteUntil;
+        }
     }
 
     private static final class Preview {

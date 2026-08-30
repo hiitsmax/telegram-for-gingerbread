@@ -15,6 +15,8 @@ public final class UpdatesParser {
     private static final int MESSAGE_SERVICE = 0x7a800e0a;
     private static final int UPDATE_FOLDER_PEERS = 0x19360dc0;
     private static final int FOLDER_PEER = 0xe9baa668;
+    private static final int UPDATE_NOTIFY_SETTINGS = 0xbec268ef;
+    private static final int NOTIFY_PEER = 0x9fd40bd8;
     private static final int MAX_BODY = 4 * 1024 * 1024;
 
     private UpdatesParser() { }
@@ -67,6 +69,26 @@ public final class UpdatesParser {
         return result;
     }
 
+    public static ArrayList<NotificationUpdate> parseNotificationSettings(byte[] body)
+            throws IOException {
+        if (body == null || body.length < 4 || body.length > MAX_BODY)
+            throw new IOException("Invalid update size");
+        HashMap<Long, NotificationUpdate> found = new HashMap<Long, NotificationUpdate>();
+        for (int offset = 0; offset <= body.length - 24; offset += 4) {
+            if (intAt(body, offset) != UPDATE_NOTIFY_SETTINGS) continue;
+            try {
+                TlReader reader = new TlReader(body, offset, body.length - offset);
+                reader.getInt();
+                if (reader.getInt() != NOTIFY_PEER) continue;
+                long peerKey = DialogsParser.peer(reader);
+                NotificationUpdate update = new NotificationUpdate(peerKey,
+                        DialogsParser.peerMuteUntil(reader));
+                found.put(Long.valueOf(peerKey), update);
+            } catch (IOException ignored) { }
+        }
+        return new ArrayList<NotificationUpdate>(found.values());
+    }
+
     private static Update shortMessage(TlReader reader, int constructor) throws IOException {
         reader.getInt();
         int flags = reader.getInt();
@@ -101,6 +123,13 @@ public final class UpdatesParser {
                 .putInt(10).putInt(1).bytes();
         ArrayList<FolderUpdate> folders = parseFolders(folder);
         assert folders.size() == 1 && folders.get(0).folderId == 1;
+        byte[] notify = new TlWriter(40).putInt(UPDATE_NOTIFY_SETTINGS).putInt(NOTIFY_PEER)
+                .putInt(0x59511722).putLong(42).putInt(0x99622c0c).putInt(4)
+                .putInt(999).bytes();
+        ArrayList<NotificationUpdate> notificationUpdates = parseNotificationSettings(notify);
+        assert notificationUpdates.size() == 1;
+        assert notificationUpdates.get(0).peerKey == ((1L << 61) | 42);
+        assert notificationUpdates.get(0).muteUntil == 999;
     }
 
     public static final class Update {
@@ -113,5 +142,13 @@ public final class UpdatesParser {
         public final long peerKey;
         public final int folderId;
         FolderUpdate(long peerKey, int folderId) { this.peerKey = peerKey; this.folderId = folderId; }
+    }
+
+    public static final class NotificationUpdate {
+        public final long peerKey;
+        public final int muteUntil;
+        NotificationUpdate(long peerKey, int muteUntil) {
+            this.peerKey = peerKey; this.muteUntil = muteUntil;
+        }
     }
 }

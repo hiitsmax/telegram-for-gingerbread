@@ -22,4 +22,14 @@
     <string name="title_settings">Settings</string>
     <string name="setting_open_keyboard">Open keyboard automatically</string>
     <string name="setting_open_keyboard_summary">Show the keyboard when entering a chat</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_unarchive">Remove from archive</string>
+    <string name="action_mute">Mute notifications</string>
+    <string name="action_unmute">Unmute notifications</string>
+    <string name="action_notification_sound">Notification sound…</string>
+    <string name="action_vibration">Vibration…</string>
+    <string name="vibration_default">Default</string>
+    <string name="vibration_off">Off</string>
+    <string name="vibration_short">Short</string>
+    <string name="vibration_double">Double</string>
 </resources>

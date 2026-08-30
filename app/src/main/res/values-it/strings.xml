@@ -18,4 +18,14 @@
     <string name="title_settings">Impostazioni</string>
     <string name="setting_open_keyboard">Apri automaticamente la tastiera</string>
     <string name="setting_open_keyboard_summary">Mostra la tastiera quando entri in una chat</string>
+    <string name="action_archive">Archivia</string>
+    <string name="action_unarchive">Rimuovi dall’archivio</string>
+    <string name="action_mute">Silenzia notifiche</string>
+    <string name="action_unmute">Riattiva notifiche</string>
+    <string name="action_notification_sound">Suono notifiche…</string>
+    <string name="action_vibration">Vibrazione…</string>
+    <string name="vibration_default">Predefinita</string>
+    <string name="vibration_off">Disattivata</string>
+    <string name="vibration_short">Breve</string>
+    <string name="vibration_double">Doppia</string>
 </resources>

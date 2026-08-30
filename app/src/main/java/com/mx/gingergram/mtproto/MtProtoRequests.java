@@ -29,6 +29,12 @@ public final class MtProtoRequests {
     private static final int AUTH_IMPORT_AUTHORIZATION = 0xa57a7dad;
     private static final int MESSAGES_GET_HISTORY = 0x4423e6c5;
     private static final int MESSAGES_SEND_MESSAGE = 0x545cd15a;
+    private static final int FOLDERS_EDIT_PEER_FOLDERS = 0x6847d0ab;
+    private static final int INPUT_FOLDER_PEER = 0xfbd2c296;
+    private static final int ACCOUNT_UPDATE_NOTIFY_SETTINGS = 0x84be5b93;
+    private static final int INPUT_NOTIFY_PEER = 0xb8bc5b0c;
+    private static final int INPUT_PEER_NOTIFY_SETTINGS = 0xcacb6ae2;
+    private static final int BOOL_TRUE = 0x997275b5;
     private static final long PEER_ID_MASK = (1L << 61) - 1;
     public static final int PROFILE_PHOTO_LIMIT = 128 * 1024;
 
@@ -102,7 +108,7 @@ public final class MtProtoRequests {
     }
 
     public static TlRequest messagesGetDialogs(int folderId, int limit) {
-        if (folderId < 0 || folderId > 1) throw new IllegalArgumentException("folderId");
+        if (folderId != 0 && folderId != 1) throw new IllegalArgumentException("folderId");
         if (limit < 1 || limit > 200) throw new IllegalArgumentException("limit");
         return new RawRequest(new TlWriter(36).putInt(MESSAGES_GET_DIALOGS).putInt(2).putInt(folderId)
                 .putInt(0).putInt(0).putInt(INPUT_PEER_EMPTY).putInt(limit).putLong(0).bytes());
@@ -127,6 +133,29 @@ public final class MtProtoRequests {
         TlWriter body = new TlWriter(32 + message.length() * 3).putInt(MESSAGES_SEND_MESSAGE).putInt(0);
         putInputPeer(body, peerKey, accessHash);
         return new RawRequest(body.putString(message).putLong(randomId).bytes());
+    }
+
+    public static TlRequest foldersEditPeerFolders(long peerKey, long accessHash, int folderId) {
+        if (folderId != 0 && folderId != 1) throw new IllegalArgumentException("folderId");
+        TlWriter body = new TlWriter(48).putInt(FOLDERS_EDIT_PEER_FOLDERS).putVectorCount(1)
+                .putInt(INPUT_FOLDER_PEER);
+        putInputPeer(body, peerKey, accessHash);
+        return new RawRequest(body.putInt(folderId).bytes());
+    }
+
+    public static TlRequest accountUpdateNotifySettings(long peerKey, long accessHash,
+                                                         int muteUntil) {
+        if (muteUntil < 0) throw new IllegalArgumentException("muteUntil");
+        TlWriter body = new TlWriter(48).putInt(ACCOUNT_UPDATE_NOTIFY_SETTINGS)
+                .putInt(INPUT_NOTIFY_PEER);
+        putInputPeer(body, peerKey, accessHash);
+        return new RawRequest(body.putInt(INPUT_PEER_NOTIFY_SETTINGS).putInt(1 << 2)
+                .putInt(muteUntil).bytes());
+    }
+
+    public static boolean isTrue(byte[] body) throws IOException {
+        TlReader reader = new TlReader(body);
+        return reader.getInt() == BOOL_TRUE && reader.remaining() == 0;
     }
 
     public static TlRequest profilePhoto(long peerKey, long accessHash, long photoId) {
@@ -205,6 +234,20 @@ public final class MtProtoRequests {
         assert send.getInt() == MESSAGES_SEND_MESSAGE && send.getInt() == 0;
         assert send.getInt() == INPUT_PEER_CHAT && send.getLong() == 8;
         assert "ciao".equals(send.getString()) && send.getLong() == 11;
+
+        TlReader folder = new TlReader(foldersEditPeerFolders((2L << 61) | 8, 0, 1).encode());
+        assert folder.getInt() == FOLDERS_EDIT_PEER_FOLDERS;
+        assert folder.getVectorCount() == 1 && folder.getInt() == INPUT_FOLDER_PEER;
+        assert folder.getInt() == INPUT_PEER_CHAT && folder.getLong() == 8;
+        assert folder.getInt() == 1 && folder.remaining() == 0;
+
+        TlReader mute = new TlReader(accountUpdateNotifySettings(
+                (1L << 61) | 42, 7, Integer.MAX_VALUE).encode());
+        assert mute.getInt() == ACCOUNT_UPDATE_NOTIFY_SETTINGS && mute.getInt() == INPUT_NOTIFY_PEER;
+        assert mute.getInt() == INPUT_PEER_USER && mute.getLong() == 42 && mute.getLong() == 7;
+        assert mute.getInt() == INPUT_PEER_NOTIFY_SETTINGS && mute.getInt() == 4;
+        assert mute.getInt() == Integer.MAX_VALUE && mute.remaining() == 0;
+        assert isTrue(new TlWriter(4).putInt(BOOL_TRUE).bytes());
 
         TlReader request = new TlReader(profilePhoto((1L << 61) | 42, 7, 9).encode());
         assert request.getInt() == UPLOAD_GET_FILE && request.getInt() == 0;
