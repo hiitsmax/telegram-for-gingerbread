@@ -123,7 +123,7 @@ public final class ChatActivity extends Activity implements TelegramService.List
         if (folderId != 0) return super.onCreateOptionsMenu(menu);
         menu.add(0, MENU_ARCHIVE, 0, R.string.title_archive).setIcon(R.drawable.ic_menu_archive);
         menu.add(0, MENU_SETTINGS, 1, R.string.title_settings)
-                .setIcon(android.R.drawable.ic_menu_preferences);
+                .setIcon(android.R.drawable.ic_menu_manage);
         return true;
     }
 
