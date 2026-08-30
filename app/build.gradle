@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+
+def tggbApiId = providers.gradleProperty('TGGB_API_ID').get()
+def tggbApiHash = providers.gradleProperty('TGGB_API_HASH').get()
+
+android {
+    namespace 'com.mx.gingergram'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.mx.gingergram'
+        minSdk 10
+        targetSdk 10
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'int', 'TELEGRAM_API_ID', tggbApiId
+        buildConfigField 'String', 'TELEGRAM_API_HASH', '"' + tggbApiHash + '"'
+    }
+
+    buildFeatures { buildConfig true }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

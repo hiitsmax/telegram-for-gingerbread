@@ -1,0 +1,10 @@
+.gradle/
+build/
+*/build/
+local.properties
+gradle.properties
+.idea/
+*.iml
+tmp/
+current_slice.md
+docs/codex/
