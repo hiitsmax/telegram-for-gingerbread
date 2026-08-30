@@ -1,21 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Telegram</string>
-    <string name="status_loading">Caricamento…</string>
-    <string name="prompt_phone">Inserisci il tuo numero di telefono</string>
+    <string name="pref_open_keyboard_key" translatable="false">open_keyboard_on_chat</string>
+    <string name="status_loading">Loading…</string>
+    <string name="prompt_phone">Enter your phone number</string>
     <string name="hint_phone">+39 123 456 7890</string>
-    <string name="action_continue">Continua</string>
-    <string name="error_phone_required">Inserisci il numero di telefono</string>
-    <string name="prompt_code">Inserisci il codice di conferma</string>
+    <string name="action_continue">Continue</string>
+    <string name="error_phone_required">Enter your phone number</string>
+    <string name="prompt_code">Enter the confirmation code</string>
     <string name="hint_code" translatable="false">12345</string>
     <string name="action_ok" translatable="false">OK</string>
-    <string name="error_code_required">Inserisci il codice di conferma</string>
-    <string name="title_archive">Archivio</string>
-    <string name="empty_archive">Nessuna chat archiviata</string>
-    <string name="empty_chats">Nessuna chat</string>
-    <string name="status_connecting">Connessione…</string>
-    <string name="hint_message">Scrivi un messaggio</string>
-    <string name="action_send">Invia</string>
-    <string name="empty_messages">Nessun messaggio</string>
-    <string name="error_generic">Si è verificato un errore</string>
+    <string name="error_code_required">Enter the confirmation code</string>
+    <string name="title_archive">Archive</string>
+    <string name="empty_archive">No archived chats</string>
+    <string name="empty_chats">No chats</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="hint_message">Write a message</string>
+    <string name="action_send">Send</string>
+    <string name="empty_messages">No messages</string>
+    <string name="error_generic">Something went wrong</string>
+    <string name="title_settings">Settings</string>
+    <string name="setting_open_keyboard">Open keyboard automatically</string>
+    <string name="setting_open_keyboard_summary">Show the keyboard when entering a chat</string>
 </resources>

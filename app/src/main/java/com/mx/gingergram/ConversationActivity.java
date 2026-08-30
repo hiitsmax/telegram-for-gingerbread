@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.preference.PreferenceManager;
 import android.text.InputType;
 import android.util.Log;
 import android.view.Gravity;
@@ -61,13 +62,18 @@ public final class ConversationActivity extends Activity implements TelegramServ
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        boolean openKeyboard = PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean(getString(R.string.pref_open_keyboard_key), true);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | (openKeyboard ? WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                : WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN));
         peerKey = getIntent().getLongExtra(EXTRA_PEER, 0);
         accessHash = getIntent().getLongExtra(EXTRA_ACCESS_HASH, 0);
         if (peerKey == 0) { finish(); return; }
-        Log.d(TAG, "conversation create");
+        Log.d(TAG, "conversation create openKeyboard=" + openKeyboard);
         setTitle(getIntent().getStringExtra(EXTRA_TITLE));
         buildUi();
+        if (openKeyboard) input.requestFocus();
     }
 
     private void buildUi() {

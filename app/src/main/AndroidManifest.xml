@@ -14,6 +14,7 @@
         </receiver>
         <activity android:name=".ConversationActivity" android:theme="@android:style/Theme.Black" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:exported="false" />
         <activity android:name=".ChatActivity" android:theme="@android:style/Theme.Black" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:theme="@android:style/Theme.Black" android:screenOrientation="portrait" android:exported="false" />
         <activity android:name=".CodeActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:exported="false" />
         <activity android:name=".MainActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:exported="true">
             <intent-filter>

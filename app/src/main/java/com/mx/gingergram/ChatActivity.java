@@ -32,6 +32,7 @@ public final class ChatActivity extends Activity implements TelegramService.List
     private static final String TAG = "TGGB";
     private static final String EXTRA_FOLDER_ID = "folder_id";
     private static final int MENU_ARCHIVE = 1;
+    private static final int MENU_SETTINGS = 2;
     private static HashSet<Long> debugMainPeers;
     private TelegramService.LocalBinder service;
     private DialogAdapter adapter;
@@ -121,14 +122,23 @@ public final class ChatActivity extends Activity implements TelegramService.List
     @Override public boolean onCreateOptionsMenu(Menu menu) {
         if (folderId != 0) return super.onCreateOptionsMenu(menu);
         menu.add(0, MENU_ARCHIVE, 0, R.string.title_archive).setIcon(R.drawable.ic_menu_archive);
+        menu.add(0, MENU_SETTINGS, 1, R.string.title_settings)
+                .setIcon(android.R.drawable.ic_menu_preferences);
         return true;
     }
 
     @Override public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() != MENU_ARCHIVE) return super.onOptionsItemSelected(item);
-        if (BuildConfig.DEBUG) Log.d(TAG, "dialogs menu archive selected fromFolder=" + folderId);
-        startActivity(new Intent(this, ChatActivity.class).putExtra(EXTRA_FOLDER_ID, 1));
-        return true;
+        if (item.getItemId() == MENU_ARCHIVE) {
+            if (BuildConfig.DEBUG) Log.d(TAG, "dialogs menu archive selected fromFolder=" + folderId);
+            startActivity(new Intent(this, ChatActivity.class).putExtra(EXTRA_FOLDER_ID, 1));
+            return true;
+        }
+        if (item.getItemId() == MENU_SETTINGS) {
+            if (BuildConfig.DEBUG) Log.d(TAG, "dialogs menu settings selected");
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void showError(final Throwable error) {
